@@ -59,8 +59,9 @@ jobs:
           $hash = (Get-FileHash dist/*.zip).Hash
           $env:PYTHONUTF8 = '1'; python packaging/split.py
           $dir = "$env:RUNNER_TEMP/내려받은 폴더 (1)"; Copy-Item dist/split $dir -Recurse
+          Rename-Item "$dir/SlideShow-1.0.0-win-x64.zip.001" "SlideShow-1.0.0-win-x64.zip.001.zip"
           & "$dir/합치기.bat" /q; if ($LASTEXITCODE) { throw 'join failed' }
-          if ((Get-FileHash "$dir/*.zip").Hash -ne $hash) { throw 'hash differs' }
+          if ((Get-FileHash "$dir/SlideShow-1.0.0-win-x64.zip").Hash -ne $hash) { throw 'hash differs' }
           "PASS joined file is identical"
           Add-Content "$dir/SlideShow-1.0.0-win-x64.zip.002" 'x'
           & "$dir/합치기.bat" /q; if (!$LASTEXITCODE) { throw 'damage not detected' }

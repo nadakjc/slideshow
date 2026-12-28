@@ -16,6 +16,8 @@ for i in range(0, len(data), PART):
         f.write(data[i:i + PART])
 
 lines = ["@echo off", "setlocal", 'cd /d "%~dp0"']
+# Drive may add .zip to parts it recognises as ZIP data.
+lines += [f'if not exist "{p}" if exist "{p}.zip" ren "{p}.zip" "{p}"' for p in parts]
 lines += [f'if not exist "{p}" (echo MISSING FILE: {p} & goto fail)' for p in parts]
 lines += [
     "echo Joining " + str(len(parts)) + " files...",
