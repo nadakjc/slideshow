@@ -1,0 +1,5 @@
+<Window x:Class="SlideShow.SlideshowWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="SlideShow 재생" Background="Black"
+        WindowStyle="None" ResizeMode="NoResize" WindowStartupLocation="Manual" Icon="Assets/app.ico">
+  <Grid x:Name="Stage" Background="Black" ClipToBounds="True"/>
+</Window>
