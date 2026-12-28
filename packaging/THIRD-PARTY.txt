@@ -1,0 +1,10 @@
+SlideShow uses these components:
+
+LibVLC 3.0.24 (libvlc folder)       LGPL-2.1-or-later   https://code.videolan.org/videolan/vlc
+LibVLCSharp 3.10.2                  LGPL-2.1-or-later   https://code.videolan.org/videolan/LibVLCSharp
+Magick.NET 15.1.2 / ImageMagick     Apache-2.0 / ImageMagick License   https://github.com/dlemstra/Magick.NET
+.NET 10 and WPF                     MIT                 https://github.com/dotnet
+
+LibVLC is loaded as separate DLL files and can be replaced by a compatible build.
+The complete source of SlideShow, needed to rebuild it with another LibVLCSharp version,
+is at https://github.com/nadakjc/slideshow

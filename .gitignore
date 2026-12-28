@@ -210,3 +210,4 @@ __marimo__/
 /dist/
 bin/
 obj/
+!src/SlideShow/app.manifest
