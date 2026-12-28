@@ -59,6 +59,8 @@ public partial class MainWindow : Window
     public MainWindow(string dataFolder)
     {
         InitializeComponent();
+        Width = Math.Min(Width, SystemParameters.WorkArea.Width);
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         _settingsFile = Path.Combine(dataFolder, "settings.json");
         _lastListFile = Path.Combine(dataFolder, "last" + Storage.PlaylistExtension);
         _settings = Storage.LoadSettings(_settingsFile);

@@ -57,7 +57,7 @@ public partial class SlideshowWindow : Window
 
     Layer _front = new(), _back = new();
     int _generation, _direction = 1;
-    bool _paused, _closing, _busy, _videoShown, _inTransition, _rendering, _videoStarted;
+    bool _paused, _closing, _busy, _videoShown, _inTransition, _rendering, _videoStarted, _cursorVisible;
     TimeSpan _lastVideoTime;
     readonly SlideClock _progress = new(TimeProvider.System);
     Native.Point _cursor;
@@ -85,7 +85,11 @@ public partial class SlideshowWindow : Window
         ApplyVolumes();
 
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(50), DispatcherPriority.Normal, (_, _) => Tick(), Dispatcher);
-        SourceInitialized += (_, _) => Cover();
+        SourceInitialized += (_, _) =>
+        {
+            Cover();
+            HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)!.AddHook(OnMessage);
+        };
         // Moving to a monitor with another DPI makes WPF rescale the window, so cover it again afterwards.
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(Cover);
         Loaded += OnLoaded;
@@ -105,12 +109,29 @@ public partial class SlideshowWindow : Window
     void Cover() => Native.SetWindowPos(new WindowInteropHelper(this).Handle, 0,
         _monitor.Left, _monitor.Top, _monitor.Width, _monitor.Height, Native.NoZOrder | Native.FrameChanged);
 
+    /// <summary>WPF ignores cursor requests coming from the video surface, so they are answered here.</summary>
+    nint OnMessage(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
+    {
+        const int setCursor = 0x20;
+        if (message != setCursor) return 0;
+        Native.ShowArrow(_cursorVisible);
+        handled = true;
+        return 1;
+    }
+
+    void SetCursorVisible(bool visible)
+    {
+        _cursorVisible = visible;
+        Cursor = visible ? Cursors.Arrow : Cursors.None;
+        Native.ShowArrow(visible);
+    }
+
     async void OnLoaded(object sender, RoutedEventArgs e)
     {
         Log.Write($"show-start items={_items.Count} monitor={_monitor.Width}x{_monitor.Height}");
         Native.KeepDisplayOn(true);
         Native.GetCursorPos(out _cursor);
-        Cursor = Cursors.None;
+        SetCursorVisible(false);
         _bar.Owner = this;
         Activate();
         Focus();
@@ -357,7 +378,7 @@ public partial class SlideshowWindow : Window
         else if (_bar.IsVisible && !_bar.IsMouseOver && _idle.Elapsed > ControlsVisible)
         {
             _bar.Hide();
-            Cursor = Cursors.None;
+            SetCursorVisible(false);
         }
     }
 
@@ -365,7 +386,7 @@ public partial class SlideshowWindow : Window
     {
         _idle.Restart();
         if (_bar.IsVisible) return;
-        Cursor = Cursors.Arrow;
+        SetCursorVisible(true);
         UpdateBar();
         _bar.Show();
         _bar.UpdateLayout();

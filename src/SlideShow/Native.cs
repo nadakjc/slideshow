@@ -34,6 +34,8 @@ static class Native
     public static extern nint CreateWindowEx(int ex, string cls, string? name, int style, int x, int y, int w, int h, nint parent, nint menu, nint inst, nint param);
     [DllImport("user32", EntryPoint = "GetWindowLongPtrW")] static extern nint GetWindowLongPtr(nint hwnd, int index);
     [DllImport("user32", EntryPoint = "SetWindowLongPtrW")] static extern nint SetWindowLongPtr(nint hwnd, int index, nint value);
+    [DllImport("user32", EntryPoint = "LoadCursorW")] static extern nint LoadCursor(nint instance, nint id);
+    [DllImport("user32", EntryPoint = "SetCursor")] static extern nint SetCursorHandle(nint cursor);
     [DllImport("kernel32")] static extern uint SetThreadExecutionState(uint flags);
 
     public const uint NoZOrder = 0x4, NoActivate = 0x10, NoSize = 0x1, FrameChanged = 0x20;
@@ -55,6 +57,8 @@ static class Native
             .Select((m, i) => m with { Label = $"모니터 {i + 1} ({m.Width}×{m.Height}{(m.Primary ? ", 주 모니터" : "")})" })
             .ToList();
     }
+
+    public static void ShowArrow(bool visible) => SetCursorHandle(visible ? LoadCursor(0, 32512) : 0);
 
     /// <summary>Clicks on the window must not take keyboard focus away from the show.</summary>
     public static void MakeNonActivating(nint hwnd) =>

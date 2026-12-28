@@ -25,7 +25,7 @@ jobs:
         shell: pwsh
         run: |
           (Get-CimInstance Win32_OperatingSystem).Caption
-          Get-ChildItem dist/SlideShow -File | % { "HASH $((Get-FileHash $_.FullName).Hash.ToLower()) $($_.Name)" }
+          Get-ChildItem dist/SlideShow, src/SlideShow/obj/x64/Release/net10.0-windows/win-x64 -File -Include *.exe,*.dll,*.baml -Recurse | % { "HASH $((Get-FileHash $_.FullName).Hash.ToLower()) $($_.Name)" }
           Copy-Item dist/SlideShow "$env:RUNNER_TEMP/새 폴더" -Recurse
       - name: ${{ matrix.scenario }}
         shell: pwsh

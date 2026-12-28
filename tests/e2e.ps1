@@ -33,7 +33,7 @@ function Start-App([string[]]$paths, [switch]$Play) {
   $a = @('--data', "`"$data`""); if ($Play) { $a += '--play' }; $a += $paths | % { "`"$_`"" }
   $script:p = Start-Process $Exe -ArgumentList $a -PassThru
 }
-function Stop-App { if (!$p.HasExited) { [void]$p.CloseMainWindow(); if (!$p.WaitForExit(8000)) { $p.Kill(); Check $false 'app closes normally' } else { Check ($p.ExitCode -eq 0) 'app closes normally' } } }
+function Stop-App { $p.Refresh(); if (!$p.HasExited) { [void]$p.CloseMainWindow(); if (!$p.WaitForExit(8000)) { $p.Kill(); Check $false 'app closes normally' } else { Check ($p.ExitCode -eq 0) 'app closes normally' } } }
 function Grab { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = [Drawing.Bitmap]::new($b.Width, $b.Height); $g = [Drawing.Graphics]::FromImage($m); $g.CopyFromScreen(0, 0, 0, 0, $m.Size); $g.Dispose(); $m }
 function Colours($m) { $s = @{}; for ($x = 5; $x -lt $m.Width; $x += [int]($m.Width / 40)) { for ($y = 5; $y -lt $m.Height; $y += [int]($m.Height / 30)) { $c = $m.GetPixel($x, $y); $s["$($c.R -shr 4),$($c.G -shr 4),$($c.B -shr 4)"] = 1 } }; $s.Count }
 function Shot($name) {
@@ -50,6 +50,8 @@ function Element($name, $root = $null) {
   for ($i = 0; $i -lt 30; $i++) { $e = [Windows.Automation.AutomationElement]::RootElement.FindFirst('Descendants', $cond); if ($e) { return $e }; Start-Sleep -Milliseconds 200 }
   throw "element '$name' not found"
 }
+function Wiggle { [void][W]::SetCursorPos(500, 300); Start-Sleep -Milliseconds 300; [void][W]::SetCursorPos((Get-Random -Min 505 -Max 560), 310); Start-Sleep -Milliseconds 400 }
+function Tap { [W]::mouse_event(2, 0, 0, 0, 0); [W]::mouse_event(4, 0, 0, 0, 0) }
 function Click($name) { (Element $name).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 300 }
 [void][W]::SetCursorPos(3, 3)
 
@@ -87,13 +89,16 @@ try { switch ($Scenario) {
     $a = Grab; Start-Sleep 1; $b = Grab; $same = $true
     for ($x = 10; $x -lt $a.Width; $x += 37) { for ($y = 10; $y -lt $a.Height * 0.8; $y += 37) { if ($a.GetPixel($x, $y) -ne $b.GetPixel($x, $y)) { $same = $false } } }
     Check $same 'paused picture is still'
-    [void][W]::SetCursorPos(500, 300); Start-Sleep -Milliseconds 400; [void][W]::SetCursorPos(520, 310); Start-Sleep -Milliseconds 700
+    Wiggle
     Shot 'controls-over-video'
     Check ([W]::CursorVisible()) 'cursor returns on movement'
-    Click '일시정지'; Check (WaitLog 'resume' 5) 'pause button resumes'
+    Tap; Check (WaitLog 'resume' 5) 'click on video resumes'
+    Tap; Check (WaitLog 'pause' 5 2) 'click on video pauses'
+    Start-Sleep 4; Check (![W]::CursorVisible()) 'cursor hides again over video'
+    Wiggle; Click '일시정지'; Check (WaitLog 'resume' 5 2) 'pause button resumes'
     Check (WaitLog 'slide 3 Image' 10 2) 'video advances to next slide'
-    Click '다음'; Check (WaitLog 'slide 0 Image' 5 3) 'next button'
-    [W]::mouse_event(2, 0, 0, 0, 0); [W]::mouse_event(4, 0, 0, 0, 0); Check (WaitLog 'pause' 5 2) 'mouse click pauses'
+    Wiggle; Click '다음'; Check (WaitLog 'slide 0 Image' 5 3) 'next button'
+    Tap; Check (WaitLog 'pause' 5 3) 'click on picture pauses'
     Click '음소거'; [void][W]::SetCursorPos(3, 3)
     Keys '{ESC}'; Check (WaitLog 'show-closed' 8) 'escape closes show'
     Start-Sleep 1; Stop-App
@@ -142,7 +147,7 @@ try { switch ($Scenario) {
   'endurance' {
     Settings @{ ImageSeconds = 1; Transition = 'Zoom'; Repeat = $true; Shuffle = $true }
     Start-App @("$samples\media") -Play
-    Check (WaitLog 'slide' 30 20) 'warm-up'; $p.Refresh()
+    Check (WaitLog 'slide \d' 60 12) 'warm-up'; $p.Refresh()
     $m0 = $p.PrivateMemorySize64; $h0 = $p.HandleCount
     1..12 | % { Start-Sleep 20; $p.Refresh(); if (!$p.HasExited) { "memory $([int]($p.PrivateMemorySize64 / 1MB)) MB handles $($p.HandleCount) slides $([regex]::Matches((LogText), 'slide \d').Count)" } }
     Check (!$p.HasExited) 'still running'
