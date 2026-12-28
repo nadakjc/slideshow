@@ -113,6 +113,7 @@ public partial class MainWindow : Window
         Shuffle.IsChecked = _settings.Shuffle;
         VideoVolume.Value = _settings.VideoVolume;
         MusicVolume.Value = _settings.MusicVolume;
+        Mute.IsChecked = _settings.Muted;
     }
 
     void FromControls()
@@ -123,6 +124,7 @@ public partial class MainWindow : Window
         _settings.Shuffle = Shuffle.IsChecked == true;
         _settings.VideoVolume = (int)VideoVolume.Value;
         _settings.MusicVolume = (int)MusicVolume.Value;
+        _settings.Muted = Mute.IsChecked == true;
         _settings.Monitor = (Monitors.SelectedItem as MonitorInfo)?.Device;
     }
 

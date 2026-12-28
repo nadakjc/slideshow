@@ -96,6 +96,7 @@
             <Slider x:Name="VideoVolume" Maximum="100" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="동영상 음량"/>
             <TextBlock Style="{StaticResource Head}"><Run Text="배경음악 음량: "/><Run Text="{Binding Value, ElementName=MusicVolume, StringFormat=0, Mode=OneWay}"/></TextBlock>
             <Slider x:Name="MusicVolume" Maximum="100" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="배경음악 음량"/>
+            <CheckBox x:Name="Mute" Content="모든 소리 끄기" Margin="0,8,0,0"/>
             <DockPanel Margin="0,14,0,6">
               <Button x:Name="RemoveMusic" DockPanel.Dock="Right" Content="삭제" Padding="8,2" Margin="6,0,0,0" Click="OnRemoveMusic" AutomationProperties.Name="배경음악 삭제"/>
               <Button x:Name="AddMusic" DockPanel.Dock="Right" Content="추가" Padding="8,2" Click="OnAddMusic" AutomationProperties.Name="배경음악 추가"/>

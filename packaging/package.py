@@ -20,16 +20,28 @@ licences = {
     "dotnet-THIRD-PARTY-NOTICES.txt": one(f"{nuget}/microsoft.netcore.app.runtime.win-x64/*/THIRD-PARTY-NOTICES.TXT"),
 }
 
+def add(z, name, data):
+    """Fixed timestamps, so the same input always gives the same ZIP."""
+    info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.external_attr = 0o644 << 16
+    z.writestr(info, data)
+
+def read(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+def text(name):
+    return b"\xef\xbb\xbf" + read(os.path.join(root, "packaging", name)).replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+
 with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     for folder, dirs, files in os.walk(app):
         dirs.sort()
         for name in sorted(files):
             path = os.path.join(folder, name)
-            z.write(path, os.path.join("SlideShow", os.path.relpath(path, app)))
-    with open(os.path.join(root, "packaging", "사용설명서.txt"), encoding="utf-8") as f:
-        z.writestr("SlideShow/사용설명서.txt", "\ufeff" + f.read().replace("\n", "\r\n"))
-    with open(os.path.join(root, "packaging", "THIRD-PARTY.txt"), encoding="utf-8") as f:
-        z.writestr("SlideShow/licenses/THIRD-PARTY.txt", "\ufeff" + f.read().replace("\n", "\r\n"))
+            add(z, os.path.join("SlideShow", os.path.relpath(path, app)), read(path))
+    add(z, "SlideShow/사용설명서.txt", text("사용설명서.txt"))
+    add(z, "SlideShow/licenses/THIRD-PARTY.txt", text("THIRD-PARTY.txt"))
     for name, path in licences.items():
-        z.write(path, f"SlideShow/licenses/{name}")
+        add(z, f"SlideShow/licenses/{name}", read(path))
 print(target, os.path.getsize(target))

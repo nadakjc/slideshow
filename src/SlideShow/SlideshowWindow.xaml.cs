@@ -78,7 +78,12 @@ public partial class SlideshowWindow : Window
         Stage.Children.Add(_host);
 
         _video = new VideoPlayer(Dispatcher);
-        _video.Started += () => { _videoStarted = true; Log.Write("video-playing"); };
+        _video.Started += () =>
+        {
+            _videoStarted = true;
+            Log.Write("video-playing");
+            if (_paused) _video.SetPaused(true);   // paused while the file was still opening
+        };
         _video.Ended += () => Advance(1);
         _video.Failed += SkipCurrent;
         if (music.Count > 0) _music = new MusicPlayer(music, 0);
