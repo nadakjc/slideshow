@@ -46,3 +46,26 @@ jobs:
           $env:DOTNET_ROOT = ''; $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
           & ./tests/e2e.ps1 -Exe "$env:RUNNER_TEMP/새 폴더/SlideShow/SlideShow.exe" -Scenario ${{ matrix.scenario }}
           exit $LASTEXITCODE
+  split:
+    needs: package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: zip, path: dist }
+      - name: Join the split ZIP in a folder with spaces and Korean characters
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist/*.zip).Hash
+          $env:PYTHONUTF8 = '1'; python packaging/split.py
+          $dir = "$env:RUNNER_TEMP/내려받은 폴더 (1)"; Copy-Item dist/split $dir -Recurse
+          & "$dir/합치기.bat" /q; if ($LASTEXITCODE) { throw 'join failed' }
+          if ((Get-FileHash "$dir/*.zip").Hash -ne $hash) { throw 'hash differs' }
+          "PASS joined file is identical"
+          Add-Content "$dir/SlideShow-1.0.0-win-x64.zip.002" 'x'
+          & "$dir/합치기.bat" /q; if (!$LASTEXITCODE) { throw 'damage not detected' }
+          Remove-Item "$dir/*.003"
+          & "$dir/합치기.bat" /q; if (!$LASTEXITCODE) { throw 'missing part not detected' }
+          "PASS damaged and missing parts are reported"
+          "HASH $((Get-FileHash "$dir/합치기.bat").Hash.ToLower()) bat"
+          exit 0
