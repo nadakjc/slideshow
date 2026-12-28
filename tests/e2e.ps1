@@ -11,7 +11,8 @@ public static class W {
   [DllImport("user32")] public static extern bool SetProcessDPIAware();
   [StructLayout(LayoutKind.Sequential)] public struct CI { public int size, flags; public IntPtr cur; public int x, y; }
   [DllImport("user32")] public static extern bool GetCursorInfo(ref CI c);
-  public static bool CursorVisible() { var c = new CI(); c.size = Marshal.SizeOf(typeof(CI)); GetCursorInfo(ref c); return c.cur != IntPtr.Zero && c.flags == 1; }
+  public static string Last = "";
+  public static bool CursorVisible() { var c = new CI(); c.size = Marshal.SizeOf(typeof(CI)); GetCursorInfo(ref c); Last = c.flags + "/" + c.cur; return c.cur != IntPtr.Zero && c.flags == 1; }
 }
 '@
 [void][W]::SetProcessDPIAware()
@@ -50,7 +51,9 @@ function Element($name, $root = $null) {
   for ($i = 0; $i -lt 30; $i++) { $e = [Windows.Automation.AutomationElement]::RootElement.FindFirst('Descendants', $cond); if ($e) { return $e }; Start-Sleep -Milliseconds 200 }
   throw "element '$name' not found"
 }
-function Wiggle { [void][W]::SetCursorPos(500, 300); Start-Sleep -Milliseconds 300; [void][W]::SetCursorPos((Get-Random -Min 505 -Max 560), 310); Start-Sleep -Milliseconds 400 }
+function Wiggle { [void][W]::SetCursorPos(500, 300); Start-Sleep -Milliseconds 300; [void][W]::SetCursorPos((Get-Random -Min 505 -Max 560), 310); Nudge }
+# A relative move wakes the pointer that Windows suppresses while no mouse is attached
+function Nudge { [W]::mouse_event(1, 2, 1, 0, 0); Start-Sleep -Milliseconds 300 }
 function Tap { [W]::mouse_event(2, 0, 0, 0, 0); [W]::mouse_event(4, 0, 0, 0, 0) }
 function Click($name) { (Element $name).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 300 }
 [void][W]::SetCursorPos(3, 3)
@@ -75,11 +78,12 @@ try { switch ($Scenario) {
     Start-Sleep 1; Stop-App
   }
   'controls' {
+    Wiggle; [void][W]::CursorVisible(); "desktop cursor $([W]::Last)"
     Settings @{ ImageSeconds = 60; Transition = 'Slide'; Repeat = $true }
     Start-App @("$samples\media\i01.jpg", "$samples\media\i02.png", "$samples\media\v01.mp4", "$samples\media\i06.webp") -Play
     Check (WaitLog 'slide 0 Image') 'first slide'
     Start-Sleep 1
-    Check (![W]::CursorVisible()) 'cursor hidden'
+    Check (![W]::CursorVisible()) "cursor hidden $([W]::Last)"
     Keys '{RIGHT}'; Check (WaitLog 'slide 1 Image' 5) 'right key'
     Keys '{LEFT}'; Check (WaitLog 'slide 0 Image' 5 2) 'left key'
     Keys '{LEFT}'; Check (WaitLog 'slide 3 Image' 5) 'left wraps to last'
@@ -91,7 +95,7 @@ try { switch ($Scenario) {
     Check $same 'paused picture is still'
     Wiggle
     Shot 'controls-over-video'
-    Check ([W]::CursorVisible()) 'cursor returns on movement'
+    Check ([W]::CursorVisible()) "cursor returns on movement $([W]::Last)"
     Tap; Check (WaitLog 'resume' 5) 'click on video resumes'
     Tap; Check (WaitLog 'pause' 5 2) 'click on video pauses'
     Start-Sleep 4; Check (![W]::CursorVisible()) 'cursor hides again over video'
